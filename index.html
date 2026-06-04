@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>咖啡診療室｜手沖科學與拉花社群教學平台</title>
+    <!-- 核心框架：Vue 3 + Vue Router 4 + Tailwind CSS -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 全域基礎字體極致放大 (20px)，溫柔的日系奶油色調背景 */
+        body { background-color: #f5f5f4; color: #44403c; font-family: 'PingFang TC', sans-serif; font-size: 20px; overflow-x: hidden; }
+        .glass-card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(217, 119, 6, 0.15); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        input[type=range] { accent-color: #b45309; }
+        select, input[type=text], textarea { font-size: 20px !important; color: #44403c !important; background-color: #fafaf9 !important; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f4; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        
+        /* 🥳 慶祝彩帶粒子動畫 */
+        .confetti { position: fixed; width: 14px; height: 14px; z-index: 100; border-radius: 3px; animation: confettiFall 2.5s ease-out forwards; }
+        @keyframes confettiFall {
+            0% { transform: translateY(-50px) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg) scale(0.6); opacity: 0; }
+        }
+
+        /* 🚨 時間到溫柔紅色發光警告 */
+        .alert-glow { animation: redGlow 0.8s ease-in-out infinite alternate; border-color: #f87171 !important; background: #fee2e2 !important; }
+        @keyframes redGlow {
+            0% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.1); }
+            100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.4); }
+        }
+    </style>
+</head>
+<body class="min-h-screen selection:bg-amber-200 selection:text-amber-900">
+
+    <div id="app">
+        <!-- 【component 元件化】：咖啡診療室全域柔色導覽列 -->
+        <global-header @toggle-science="showSciencePanel = !showSciencePanel"></global-header>
+
+        <!-- 🥳 職人美學發文成功高級感謝彈窗 -->
+        <div v-if="showThanksAlert" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-md">
+            <div class="glass-card p-8 rounded-3xl max-w-md w-full text-center border border-amber-500/20 shadow-2xl transform scale-100 transition-all duration-300">
+                <div class="w-20 h-20 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center text-4xl mx-auto mb-4 border border-amber-200">
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+                <h3 class="text-3xl font-black text-amber-800 tracking-wider mb-2">謝謝分享！</h3>
+                <p class="text-stone-600 text-lg leading-relaxed">您的職人沖煮配方與生活日常，已成功發佈至動態廣場論壇中心。</p>
+                <button @click="showThanksAlert = false" class="mt-6 w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-4 rounded-xl text-lg transition-all duration-300 transform hover:scale-105 shadow-md">
+                    進入廣場
+                </button>
+            </div>
+        </div>
+
+        <!-- 動態生成的彩帶粒子 -->
+        <div v-for="confetti in confettiList" :key="confetti.id" class="confetti" :style="{ left: confetti.left, backgroundColor: confetti.color, animationDelay: confetti.delay, width: confetti.size, height: confetti.size }"></div>
+
+        <!-- 側邊科學理論看板 -->
+        <transition name="slide">
+            <div v-if="showSciencePanel" class="fixed top-0 right-0 h-full w-full sm:w-[520px] bg-stone-50 border-l border-stone-200 z-50 shadow-2xl p-8 overflow-y-auto">
+                <div class="flex justify-between items-center border-b border-stone-200 pb-4 mb-6">
+                    <h3 class="text-amber-800 font-bold flex items-center gap-2 text-2xl"><i class="fa-solid fa-flask-vial"></i> 咖啡科學核心知識庫</h3>
+                    <button @click="showSciencePanel = false" class="text-stone-400 hover:text-stone-600 transition"><i class="fa-solid fa-xmark text-3xl"></i></button>
+                </div>
+                <div class="space-y-6 text-base leading-relaxed text-stone-600">
+                    <div class="bg-stone-100/80 p-5 rounded-xl border border-stone-200">
+                        <h4 class="font-bold text-stone-800 text-lg mb-2 border-b border-stone-200 pb-1 flex items-center gap-1"><span class="text-amber-500">▪</span> 萃取的三大化學物理階段</h4>
+                        <p class="text-stone-500 text-base mb-3">咖啡豆烘焙會經歷梅納反應，熱水萃取物質有嚴格先後順序：</p>
+                        <ul class="space-y-3 text-base">
+                            <li><b class="text-amber-700">1. 前段 (0-40%)：</b> 有機酸最先溶解，帶水果明亮香。</li>
+                            <li><b class="text-amber-700">2. 中段 (40-75%)：</b> 糖類與中性物質釋出，核心焦糖堅果甜。</li>
+                            <li><b class="text-amber-700">3. 後段 (75-100%)：</b> 木質素與雜質苦澀物釋放，需溫和收尾。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- Vue Router 主舞台 -->
+        <main class="max-w-6xl mx-auto px-4 py-8">
+            <router-view @trigger-confetti="triggerCelebration"></router-view>
+        </main>
+    </div>
+
+    <!-- 🌟 分頁一：手沖參數模擬器分頁 -->
+    <template id="page-simulator">
+        <div class="space-y-10">
+            <!-- 咖啡診療室大 Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-100 via-amber-50 to-orange-50 p-8 md:p-12 border border-amber-200/60 shadow-md">
+                <div class="max-w-2xl space-y-4">
+                    <span class="text-amber-800 font-mono text-xs uppercase tracking-wildest bg-amber-600/10 px-3 py-1 rounded-full border border-amber-600/20">SaaS 級科學萃取系統 v11.0</span>
+                    <h1 class="text-4xl md:text-5xl font-black text-stone-800 leading-tight">歡迎來到<span class="text-amber-700">咖啡診療室</span></h1>
+                    <p class="text-stone-600 text-lg leading-relaxed">本系統依據 SCA 金杯準則設計，透過數據化演算法，為您手上的每一顆咖啡豆進行精密調理，找出完美的酸甜萃取平衡點。</p>
+                </div>
+            </div>
+
+            <!-- 快速豆設定按鈕組 -->
+            <div class="glass-card p-6 rounded-2xl border border-amber-500/10 shadow-sm">
+                <p class="text-base font-bold text-amber-800 mb-4 font-mono"><i class="fa-solid fa-wand-magic-sparkles"></i> 🪐 全球 6 大精品豆神級參數處方籤（點擊套用）</p>
+                <div class="flex flex-wrap gap-3">
+                    <button v-for="coffee in coffeePresets" :key="coffee.name" @click="applyCoffeePreset(coffee)"
+                            :class="['px-5 py-3.5 text-base font-bold rounded-xl border transition-all duration-300 transform hover:scale-105', currentPresetName === coffee.name ? 'bg-amber-700 border-amber-700 text-white shadow-md font-black' : 'bg-white border-stone-200 text-stone-600 hover:border-amber-700/50 hover:text-amber-700']">
+                        <span>{{ coffee.icon }} {{ coffee.name }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- 左側控制面板 -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass-card p-6 rounded-3xl space-y-6 shadow-sm">
+                        <div class="flex justify-between items-center border-b border-stone-200 pb-3">
+                            <h3 class="text-xl font-bold text-stone-800">🎛️ 診療參數設定</h3>
+                            <button @click="resetParams" class="text-sm bg-stone-200 hover:bg-stone-300 text-stone-700 px-3 py-1.5 rounded-lg transition">重設</button>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center"><label class="text-base font-medium text-stone-700">使用豆量</label><span class="font-mono font-bold text-amber-700 text-2xl">{{ beans }}g</span></div>
+                            <input type="range" v-model.number="beans" min="12" max="40" step="1" class="w-full h-2.5 bg-stone-200 rounded-lg cursor-pointer">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-base font-medium text-stone-700">烘焙程度</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button v-for="roast in ['淺焙', '中焙', '深焙']" :key="roast" @click="roastType = roast; currentPresetName=''" :class="['py-2.5 text-base rounded-xl font-bold border transition duration-300 transform hover:scale-105', roastType === roast ? 'bg-amber-700/10 border-amber-600 text-amber-700' : 'bg-white border-stone-200 text-stone-500']">{{ roast }}</button>
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-stone-200 space-y-4">
+                            <div class="space-y-2">
+                                <label class="block text-sm text-stone-500">喜歡的咖啡厚實度 (濃郁度)</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button v-for="pref in ['淡 (清爽)', '中 (平衡)', '濃 (厚實)']" :key="pref" @click="userPrefStrength = pref" :class="['py-2 text-xs rounded-xl border transition duration-300 transform hover:scale-105', userPrefStrength === pref ? 'bg-amber-700/10 border-amber-600 text-amber-700' : 'bg-white border-stone-200 text-stone-400']">{{ pref }}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側智慧看板 -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-gradient-to-br from-white to-amber-50/40 p-6 rounded-3xl border border-amber-200 shadow-sm grid grid-cols-2 gap-6">
+                        <div><p class="text-sm text-stone-400 font-mono">精密總注水</p><h3 class="text-3xl font-black font-mono text-amber-700 mt-1">{{ totalWater }}ml</h3></div>
+                        <div><p class="text-sm text-stone-400 font-mono">核心水溫</p><h3 class="text-2xl font-black font-mono text-stone-800 mt-1">{{ suggestTemp }}°C</h3></div>
+                        <div><p class="text-sm text-stone-400 font-mono">建議器具</p><h3 class="text-xl font-bold text-amber-800 mt-1">{{ matchBrewMethod }}</h3></div>
+                        <div><p class="text-sm text-stone-400 font-mono">點心推薦搭配</p><h3 class="text-xl font-bold text-emerald-700 mt-1">{{ matchDessert }}</h3></div>
+                    </div>
+
+                    <div class="bg-amber-50/60 p-5 rounded-2xl border border-amber-100 text-base text-stone-600 leading-relaxed">
+                        ✨ <b>診療特調指南：</b> <span class="text-stone-700">{{ dynamicPreferenceAdvice }}</span>
+                    </div>
+
+                    <!-- 計時面板 -->
+                    <div class="glass-card p-6 rounded-3xl space-y-5 shadow-sm">
+                        <div class="flex justify-between items-center border-b border-stone-200 pb-3">
+                            <h4 class="text-base font-bold text-stone-800"><i class="fa-solid fa-stopwatch text-amber-700 mr-1"></i> 實作流速追蹤監控艙</h4>
+                            <div class="flex items-center gap-3 bg-stone-100 px-3 py-1.5 rounded-xl border border-stone-200">
+                                <span class="font-mono font-bold text-amber-700 text-base">{{ timer }} 秒</span>
+                                <button @click="startStepTimer(currentStepObj)" :disabled="timerRunning" class="text-sm bg-amber-700 hover:bg-amber-800 text-white font-black px-4 py-1.5 rounded-xl shadow transition duration-300 transform hover:scale-105">啟動計時</button>
+                            </div>
+                        </div>
+                        <div class="space-y-4 relative before:absolute before:top-2 before:bottom-2 before:left-[11px] before:w-0.5 before:bg-stone-200">
+                            
+                            <div v-for="(step, idx) in waterSteps" :key="idx" 
+                                 :class="['flex gap-4 items-start relative pl-8 transition-all duration-300 p-4 rounded-2xl border', step.isAlertMode ? 'alert-glow' : step.isFinished ? 'bg-stone-100/50 border-stone-200 text-stone-400' : step.isActive ? 'bg-amber-50/50 border-amber-200/60' : 'bg-transparent border-transparent']">
+                                
+                                <div class="absolute left-1 top-6 w-3 h-3 rounded-full transition-colors duration-300" 
+                                     :class="step.isFinished ? 'bg-emerald-500' : step.isActive ? 'bg-amber-600 animate-pulse' : 'bg-stone-300'"></div>
+                                
+                                <div class="flex-1 space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-base text-stone-800" :class="step.isFinished ? 'text-stone-400 line-through font-normal' : ''">{{ step.name }}</span>
+                                        <span class="font-mono font-bold text-base text-amber-700 bg-white px-2.5 py-0.5 rounded-md border border-stone-200">注水至 {{ step.amount }}g</span>
+                                    </div>
+                                    <p class="text-sm text-stone-500 leading-relaxed">{{ step.desc }}</p>
+                                    
+                                    <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/60 p-3 rounded-xl border border-stone-200">
+                                        <div class="flex items-center gap-4">
+                                            <span class="text-xs text-stone-400 font-mono">剩餘倒數:</span>
+                                            <span :class="['font-mono text-xl font-black transition-colors', step.isAlertMode ? 'text-red-500 scale-110' : 'text-amber-700']">{{ step.countdown }} 秒</span>
+                                        </div>
+                                        
+                                        <div class="flex items-center gap-2">
+                                            <span v-if="step.isFinished" class="text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md font-bold"><i class="fa-solid fa-circle-check"></i> 已完成</span>
+                                            
+                                            <div v-if="step.isActive && (step.isRunning || step.isPaused || step.isAlertMode)" class="flex gap-1.5">
+                                                <button @click="togglePauseTimer(step)" class="text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 px-3 py-1.5 rounded-lg border border-stone-200 transition">
+                                                    <i :class="step.isPaused ? 'fa-solid fa-play mr-1' : 'fa-solid fa-pause mr-1'"></i> {{ step.isPaused ? '繼續' : '暫停' }}
+                                                </button>
+                                                <button @click="forceEndStep(step)" class="text-xs font-bold bg-stone-100 hover:bg-red-50 text-stone-700 hover:text-white px-3 py-1.5 rounded-lg border border-stone-200 hover:border-red-200 transition">
+                                                    結束此段
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 🌟 分頁二：全球產區數據百科 (✅ 完整修復：預設狀態 100% 完美呈現名字簡介，移入才切換左右拉開的參數) -->
+    <template id="page-origins">
+        <div class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+                <div><h2 class="text-2xl font-black text-stone-800">🌍 全球頂級產區風味數據百科</h2></div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button @click="selectedTag = '全部'" :class="['px-3 py-1.5 text-sm font-bold rounded-lg transition duration-300 transform hover:scale-105', selectedTag === '全部' ? 'bg-amber-700 text-white shadow-sm' : 'bg-white text-stone-500 border border-stone-200']">全部</button>
+                    <button v-for="tag in allTags" :key="tag" @click="selectedTag = tag" :class="['px-3 py-1.5 text-sm font-bold rounded-lg transition duration-300 transform hover:scale-105', selectedTag === tag ? 'bg-amber-700 text-white shadow-sm' : 'bg-white text-stone-500 border border-stone-200']">{{ tag }}</button>
+                </div>
+            </div>
+
+            <!-- 完整 9 組卡片矩陣，預設完全回歸顯示風味名字與內文簡介 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div v-for="origin in filteredOrigins" :key="origin.name" 
+                     @mouseenter="origin.isHovered = true" @mouseleave="origin.isHovered = false"
+                     class="glass-card p-6 rounded-2xl flex flex-col justify-between transition-all duration-300 transform hover:scale-105 hover:border-amber-600 hover:shadow-xl min-h-[310px] relative overflow-hidden shadow-sm">
+                    
+                    <!-- 狀態一：常規畫面 (預設完全回歸呈現咖啡名稱與簡介) -->
+                    <div v-if="!origin.isHovered" class="space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-3xl">{{ origin.icon }}</span>
+                            <span class="text-xs font-mono text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{{ origin.process }}</span>
+                        </div>
+                        <h3 class="font-bold text-xl text-stone-800 tracking-wide">{{ origin.name }}</h3>
+                        <p class="text-xs text-amber-700 font-semibold">{{ origin.region }}</p>
+                        <p class="text-base text-stone-500 leading-relaxed">{{ origin.desc }}</p>
+                    </div>
+
+                    <!-- 狀態二：滑鼠移入（Hover）流暢翻面顯示左右平衡對齊參數 (比照 image_257925.png 精密化優化) -->
+                    <div v-else class="space-y-4 bg-amber-50 absolute inset-0 p-6 flex flex-col justify-between border border-amber-200 rounded-2xl animate-fadeIn">
+                        <div class="space-y-3">
+                            <h4 class="text-amber-800 font-black text-lg border-b border-amber-200 pb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-mug-hot"></i> 大師級沖煮參數設定
+                            </h4>
+                            <div class="space-y-2.5 text-sm text-stone-600 font-medium">
+                                <p class="flex justify-between items-center border-b border-stone-100 pb-1">
+                                    <span class="text-stone-500">最佳推薦器具:</span> <b class="text-stone-800 font-black text-right">{{ origin.advMethod }}</b>
+                                </p>
+                                <p class="flex justify-between items-center border-b border-stone-100 pb-1">
+                                    <span class="text-stone-500">建議萃取水溫:</span> <b class="text-stone-800 font-black text-right font-mono">{{ origin.advTemp }}°C</b>
+                                </p>
+                                <p class="flex justify-between items-center border-b border-stone-100 pb-1">
+                                    <span class="text-stone-500">黃金粉水比例:</span> <b class="text-stone-800 font-black text-right font-mono">{{ origin.advRatio }}</b>
+                                </p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-stone-400 italic">移開滑鼠回歸風味百科描述</p>
+                    </div>
+
+                    <!-- 固定在底部的篩選標籤 -->
+                    <div class="pt-3 border-t border-stone-100 flex flex-wrap gap-1 mt-auto">
+                        <span v-for="t in origin.tags" :key="t" class="text-xs bg-stone-100 text-stone-500 px-2 py-0.5 rounded border border-stone-200">{{ t }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 🌟 分頁三：義式拉花教學 -->
+    <template id="page-latte-art">
+        <div class="space-y-10">
+            <div class="bg-gradient-to-r from-amber-100 to-orange-50 p-6 rounded-3xl border border-amber-200">
+                <h2 class="text-2xl font-black text-amber-800 mb-2">☕ 零失敗義式拉花視覺大師課</h2>
+                <p class="text-base text-stone-600">點擊下方按鈕即可開啟大師獨立特調教學彈窗視窗。</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div v-for="art in latteArts" :key="art.title" class="glass-card p-5 rounded-2xl transition-all duration-300 transform hover:scale-105 hover:border-amber-500 shadow-sm flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="relative rounded-xl overflow-hidden bg-stone-100 aspect-video flex items-center justify-center border border-stone-200"><img :src="art.image" :alt="art.title" class="w-full h-full object-cover"></div>
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800 flex items-center gap-2"><span>{{ art.icon }}</span> <span>{{ art.title }}</span></h3>
+                            <p class="text-sm text-stone-500 mt-1 leading-relaxed">{{ art.shortDesc }}</p>
+                        </div>
+                        <div class="pt-2 border-t border-stone-200">
+                            <button @click="activeModalArt = art" class="w-full bg-amber-700 hover:bg-amber-800 text-white text-base font-bold py-3.5 px-4 rounded-xl flex justify-between items-center transition shadow-md transform hover:scale-102">
+                                <span>進入獨立步驟教學 ➔</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 拉花步驟獨立視窗燈箱 -->
+            <div v-if="activeModalArt" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-md">
+                <div class="glass-card bg-white w-full max-w-xl p-8 rounded-3xl border border-amber-200 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+                    <div class="flex justify-between items-center border-b border-stone-200 pb-3">
+                        <h3 class="text-2xl font-black text-amber-800"><span>{{ activeModalArt.icon }}</span> <span>{{ activeModalArt.title }} 實作祕籍</span></h3>
+                        <button @click="activeModalArt = null" class="text-stone-400 hover:text-stone-600 transition"><i class="fa-solid fa-xmark text-3xl"></i></button>
+                    </div>
+                    <div class="space-y-4 text-base text-stone-600">
+                        <div class="p-4 bg-stone-50 rounded-xl border border-stone-200"><p class="text-amber-800 font-bold text-sm mb-1">🎯 核心控流手法：</p><p class="text-stone-600 text-sm">{{ activeModalArt.method }}</p></div>
+                        <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100"><p class="text-emerald-800 font-bold text-sm mb-1">💡 職人收尾小撇步：</p><p class="text-stone-600 text-sm">{{ activeModalArt.tip }}</p></div>
+                        <div class="space-y-3">
+                            <p class="font-bold text-stone-800 border-b border-stone-200 pb-1 text-sm">🔥 拆解三大注射操作步驟：</p>
+                            <div v-for="(step, sIdx) in activeModalArt.steps" :key="sIdx" class="bg-stone-50 p-3 rounded-xl border border-stone-200 leading-relaxed text-sm text-stone-600"><b class="text-amber-700 mr-1 font-mono text-base">{{ sIdx + 1 }}.</b> {{ step }}</div>
+                        </div>
+                    </div>
+                    <button @click="activeModalArt = null" class="w-full bg-stone-800 hover:bg-stone-700 text-white font-bold py-3 rounded-xl transition">關閉特調視窗</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 🌟 分頁四：學員動態廣場 -->
+    <template id="page-forum">
+        <div class="space-y-8">
+            <div class="border-b border-stone-200 pb-4"><h2 class="text-2xl font-black text-stone-800">📸 職人學員成果動態廣場</h2></div>
+            <div class="glass-card p-6 rounded-3xl space-y-4 shadow-sm">
+                <h3 class="text-base font-bold text-amber-700 font-mono"><i class="fa-solid fa-paper-plane"></i> 分享今日咖啡生活（發文）</h3>
+                <form @submit.prevent="submitPostAndNotify" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" v-model="newPost.author" placeholder="職人暱稱" required class="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:outline-none">
+                        <input type="text" v-model="newPost.image" placeholder="貼上咖啡照片網址 (選填)" class="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:outline-none">
+                    </div>
+                    <textarea v-model="newPost.content" rows="3" placeholder="今天研磨幾格？快把心得發出來..." required class="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:outline-none"></textarea>
+                    <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-bold py-3.5 px-6 rounded-xl text-base transition transform hover:scale-105 shadow-sm">發佈成果貼文</button>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 gap-8">
+                <div v-for="post in posts" :key="post.id" class="glass-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-stone-200 shadow-sm">
+                    <div v-if="post.image" class="md:col-span-5 bg-stone-100 overflow-hidden relative min-h-[200px]"><img :src="post.image" :alt="post.author" class="w-full h-full object-cover"></div>
+                    <div class="md:col-span-7 p-6 flex flex-col justify-between space-y-4">
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center"><span class="font-bold text-lg text-amber-700"><i class="fa-solid fa-user-ninja mr-1"></i> {{ post.author }}</span><span class="text-xs text-stone-400 font-mono">{{ post.date }}</span></div>
+                            <p class="text-base text-stone-600 leading-relaxed bg-stone-50 p-3 rounded-xl border border-stone-100"> {{ post.content }}</p>
+                        </div>
+                        <div class="flex items-center gap-4 py-1">
+                            <button @click="post.likes++" class="text-xs bg-stone-100 hover:bg-amber-50 text-stone-600 hover:text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition transform hover:scale-105 border border-stone-200"><i class="fa-regular fa-thumbs-up"></i> <span>鼓勵 ({{ post.likes }})</span></button>
+                            <span class="text-xs text-stone-400 font-mono"><i class="fa-solid fa-message"></i> {{ post.comments.length }} 回覆</span>
+                        </div>
+                        <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-3">
+                            <div v-for="subComment in post.comments" :key="subComment.id" class="text-xs border-b border-stone-200 pb-1.5 last:border-0">
+                                <div class="flex justify-between items-center mb-0.5"><span class="font-bold text-stone-700">💬 {{ subComment.name }}</span><span class="text-[10px] text-stone-400">{{ subComment.date }}</span></div>
+                                <p class="text-stone-500 pl-4">{{ subComment.text }}</p>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-stone-200 flex gap-2">
+                                <input type="text" v-model="post.subNameInput" placeholder="名字" class="w-20 p-2 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none">
+                                <input type="text" v-model="post.subTextInput" placeholder="寫下回覆..." class="flex-1 p-2 bg-white border border-stone-200 rounded-lg text-xs focus:outline-none">
+                                <button @click="submitSubComment(post)" class="bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs px-3 py-2 rounded-lg transition transform hover:scale-105">回覆</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 🌟 分頁五：大抓漏 -->
+    <template id="page-troubleshoot">
+        <div class="glass-card p-6 rounded-3xl space-y-6 shadow-sm">
+            <div><h2 class="text-2xl font-black text-stone-800 flex items-center gap-2"><i class="fa-solid fa-bug-slash text-amber-700"></i> 咖啡診療盲點排查</h2></div>
+            <div class="space-y-3">
+                <div v-for="(item, idx) in bugs" :key="idx" class="border border-stone-200 rounded-2xl overflow-hidden bg-white transition duration-300 hover:border-amber-600">
+                    <button @click="item.isOpen = !item.isOpen" class="w-full text-left p-4 hover:bg-stone-50 transition flex justify-between items-center font-bold text-base text-stone-700 focus:outline-none"><span><span class="text-red-500 font-mono">狀況 {{ idx+1 }}:</span> {{ item.q }}</span><span class="text-xs text-amber-700 font-mono bg-stone-100 px-2 py-1 rounded border border-stone-200">{{ item.isOpen ? 'CLOSE ▲' : 'OPEN ▼' }}</span></button>
+                    <div v-if="item.isOpen" class="p-5 bg-stone-50/50 border-t border-stone-200 text-base text-stone-600 space-y-4">
+                        <div><p class="text-amber-800 font-semibold mb-1 flex items-center gap-1">🔬 萃取科學原理分析：</p><p class="text-stone-500 pl-2">{{ item.science }}</p></div>
+                        <div><p class="text-emerald-800 font-semibold mb-1 flex items-center gap-1">🛠️ 建議修正指南：</p><ul class="list-disc list-inside space-y-1.5 text-stone-500 pl-2"><li v-for="sol in item.solutions" :key="sol">{{ sol }}</li></ul></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const { createApp, ref, computed } = Vue;
+        const { createRouter, createWebHashHistory } = VueRouter;
+
+        // 1. 模擬器
+        const SimulatorComponent = {
+            template: '#page-simulator',
+            setup(props, { emit }) {
+                const beans = ref(20); const roastType = ref('淺焙'); const timer = ref(30); const timerRunning = ref(false);
+                const userPrefStrength = ref('中 (平衡)'); const userPrefFlavor = ref('中性平衡'); const currentPresetName = ref('耶加雪菲');
+
+                const coffeePresets = ref([
+                    { name: '耶加雪菲', icon: '🍋', roast: '淺焙', ratio: 17, method: 'Hario V60 濾杯', dessert: '法式檸檬塔' },
+                    { name: '巴拿馬藝妓', icon: '🌹', roast: '淺焙', ratio: 15, method: 'Origami 摺紙濾杯', dessert: '原味生乳捲' },
+                    { name: '蘇門答臘曼特寧', icon: '🪵', roast: '深焙', ratio: 13, method: 'Kalita 蛋糕濾杯', dessert: '黑巧克力布朗尼' },
+                    { name: '肯亞 AA 火山豆', icon: '🍇', roast: '淺焙', ratio: 16, method: 'V60 金屬濾網', dessert: '洛神花慕斯蛋糕' },
+                    { name: '瓜地馬拉波旁', icon: '🍫', roast: '中焙', ratio: 15, method: '聰明濾杯 (Clever)', dessert: '堅果焦糖塔' },
+                    { name: '天堂莊園草莓厭氧', icon: '🍓', roast: '淺焙', ratio: 15, method: '愛樂壓 (AeroPress)', dessert: '草莓起司蛋糕' }
+                ]);
+
+                const staticSteps = [
+                    { id: 1, baseName: '第一階段：黃金悶蒸 (Blooming)', baseTime: 30, baseDesc: '均勻浸潤咖啡粉層，排空二氧化碳，激活沈睡的花果酸香。', isActive: true, isFinished: false, isRunning: false, isPaused: false, isAlertMode: false, timerId: null },
+                    { id: 2, baseName: '第二階段：前段大繞圈 (Flavor Zone)', baseTime: 40, baseDesc: '高效率榨出咖啡高溶解度的花香、生果酸質與核心甜感。', isActive: false, isFinished: false, isRunning: false, isPaused: false, isAlertMode: false, timerId: null },
+                    { id: 3, baseName: '第三階段：後段中心點水法 (Body Zone)', baseTime: 50, baseDesc: '平穩對準中央柔和注水補足核心濃度，鎖住底層微粉的木質重苦味。', isActive: false, isFinished: false, isRunning: false, isPaused: false, isAlertMode: false, timerId: null }
+                ];
+                
+                const stepStates = ref(JSON.parse(JSON.stringify(staticSteps)));
+                const currentStepObj = computed(() => stepStates.value.find(s => s.isActive && !s.isFinished) || stepStates.value[0]);
+
+                const playBeepSound = () => {
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+                        oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                        oscillator.connect(gainNode); gainNode.connect(audioCtx.destination); oscillator.start();
+                        setTimeout(() => { oscillator.stop(); audioCtx.close(); }, 4000);
+                    } catch (e) {}
+                };
+
+                const applyCoffeePreset = (coffee) => { 
+                    currentPresetName.value = coffee.name; roastType.value = coffee.roast; 
+                    if(coffee.ratio === 13) userPrefStrength.value = '濃 (厚實)'; 
+                    if(coffee.ratio === 15 || coffee.ratio === 16) userPrefStrength.value = '中 (平衡)'; 
+                    if(coffee.ratio === 17) userPrefStrength.value = '淡 (清爽)';
+                    stepStates.value.forEach(s => { if(s.timerId) clearInterval(s.timerId); });
+                    stepStates.value = JSON.parse(JSON.stringify(staticSteps));
+                };
+
+                const ratio = computed(() => userPrefStrength.value === '淡 (清爽)' ? 17 : userPrefStrength.value === '濃 (厚實)' ? 13 : 15);
+                const totalWater = computed(() => beans.value * ratio.value);
+                const suggestTemp = computed(() => roastType.value === '淺焙' ? 92 : roastType.value === '中焙' ? 89 : 85);
+                const matchBrewMethod = computed(() => { const p = coffeePresets.value.find(c => c.name === currentPresetName.value); return p ? p.method : 'V60 濾杯'; });
+                const matchDessert = computed(() => { const p = coffeePresets.value.find(c => c.name === currentPresetName.value); return p ? p.dessert : '提拉米蘇'; });
+                const dynamicPreferenceAdvice = computed(() => userPrefStrength.value === '濃 (厚實)' ? '您傾向濃郁口感。建議採用低溫慢速注水。' : userPrefStrength.value === '淡 (清爽)' ? '您熱愛清爽茶感。' : '標準金杯平衡區間。');
+
+                const waterSteps = computed(() => {
+                    return stepStates.value.map(step => {
+                        let targetAmount = 0;
+                        if (step.id === 1) targetAmount = Math.round(beans.value * 2.5);
+                        else if (step.id === 2) targetAmount = Math.round(beans.value * 2.5 + (totalWater.value - beans.value * 2.5) * 0.4);
+                        else targetAmount = totalWater.value;
+                        return { ...step, name: step.baseName, countdown: step.baseTime, amount: targetAmount, desc: step.baseDesc };
+                    });
+                });
+
+                const startStepTimer = (step) => {
+                    const target = stepStates.value.find(s => s.id === step.id);
+                    if (!target || target.isRunning) return;
+                    timerRunning.value = true; target.isRunning = true; target.isPaused = false; target.isAlertMode = false;
+                    target.timerId = setInterval(() => {
+                        if (target.baseTime > 0) { target.baseTime--; timer.value = target.baseTime; } 
+                        else { clearInterval(target.timerId); target.isRunning = false; timerRunning.value = false; target.isAlertMode = true; playBeepSound(); }
+                    }, 1000);
+                };
+
+                const togglePauseTimer = (step) => {
+                    const target = stepStates.value.find(s => s.id === step.id); if (!target) return;
+                    if (target.isRunning) { clearInterval(target.timerId); target.isRunning = false; timerRunning.value = false; target.isPaused = true; } 
+                    else if (target.isPaused) { startStepTimer(step); }
+                };
+
+                const forceEndStep = (step) => {
+                    const target = stepStates.value.find(s => s.id === step.id); if (!target) return;
+                    if (target.timerId) clearInterval(target.timerId);
+                    target.baseTime = 0; target.isRunning = false; timerRunning.value = false; target.isPaused = false; target.isAlertMode = false; target.isFinished = true; target.isActive = false;
+                    const next = stepStates.value.find(s => s.id === step.id + 1);
+                    if (next) { next.isActive = true; timer.value = next.baseTime; } 
+                    else { alert('🏁 診療結束！全流程科學手沖已精密完成！'); }
+                };
+
+                return { beans, roastType, coffeePresets, currentPresetName, userPrefStrength, userPrefFlavor, applyCoffeePreset, totalWater, suggestTemp, waterSteps, startStepTimer, togglePauseTimer, forceEndStep, matchBrewMethod, matchDessert, dynamicPreferenceAdvice, currentStepObj, timer, timerRunning };
+            }
+        };
+
+        // 2. 百科組件 (✅ 正確對接 isHovered 初始狀態，9組數據描述全部原樣呈現)
+        const OriginsComponent = {
+            template: '#page-origins',
+            setup() {
+                const selectedTag = ref('全部'); const allTags = ['花香', '柑橘', '高酸度', '頂級', '厚實感', '堅果', '低酸', '巧克力', '草藥', '絲滑'];
+                const origins = ref([
+                    { name: '耶加雪菲 (Yirgacheffe)', region: '衣索比亞 · 東非', process: '傳統水洗', desc: '手沖精品界風味教科書。得益於 2,000 公尺高海拔土壤，擁有極其強烈的茉莉花香、明亮的檸檬皮與佛手柑酸質。', tags: ['花香', '柑橘', '高酸度'], icon: '🍋', isHovered: false, advMethod: 'Hario V60 濾杯', advTemp: 92, advRatio: '1 : 17' },
+                    { name: '肯亞 Nyeri (Gizaza)', region: '肯亞 · 東非', process: '雙重水洗 (72h)', desc: '精品咖啡界的酸質天花板。特有的烏干達火山土壤讓它帶有驚人的黑醋栗、烏梅、洛神花香氣。尾韻具備扎實的黃糖甜感，層次極度立體。', tags: ['高酸度', '厚實感'], icon: '🍇', isHovered: false, advMethod: '三孔蛋糕濾杯', advTemp: 90, advRatio: '1 : 16' },
+                    { name: '翡翠莊園 藝妓 (Geisha)', region: '巴拿馬 · 中美洲', process: '低溫厭氧日曬', desc: '傳奇性神級豆種。具備極近複雜的白玫瑰花茶、成熟水蜜桃、佛手柑與芒果熱帶水果香氣，甜感優雅如紅酒。', tags: ['頂級', '花香'], icon: '🌹', isHovered: false, advMethod: 'Origami 摺紙濾杯', advTemp: 92, advRatio: '1 : 15' },
+                    { name: '茵赫特莊園 帕卡馬拉', region: '瓜地馬拉 · 中美洲', process: '特殊水洗', desc: '火山地區的代表作。大顆粒品種帶來極其豐富的辛香料、成熟紅蘋果風味，帶有非常絲滑的牛奶巧克力尾韻。', tags: ['堅果', '絲滑'], icon: '🍎', isHovered: false, advMethod: 'V60 金屬濾網', advTemp: 89, advRatio: '1 : 15' },
+                    { name: '拉米尼塔 軟毛猴', region: '哥斯大黎加', process: '黃蜜處理 (Honey)', desc: '完美融合了青蘋果的溫和酸質與焦糖烤堅果的綿密油脂感（Body），乾淨度與平衡度極高，非常耐喝。', tags: ['堅果', '絲滑'], icon: '🐒', isHovered: false, advMethod: '波浪蛋糕濾杯', advTemp: 89, advRatio: '1 : 15' },
+                    { name: '天堂莊園 雙重厭氧', region: '哥倫比亞 · 南美洲', process: '熱衝擊厭氧', desc: '當代科技發酵咖啡極致。一開袋就會炸出不可思議的草莓優格、粉紅泡泡糖與香草冰淇淋香氣，辨識度極高。', tags: ['草藥', '花香'], icon: '🍓', isHovered: false, advMethod: '愛樂壓 (AeroPress)', advTemp: 91, advRatio: '1 : 15' },
+                    { name: '達特拉莊園 (Daterra)', region: '巴西 · 南美洲', process: '全日曬處理', desc: '低海拔造就了極低的酸度，散發出成熟烤榛果、太妃糖、花生醬與濃郁黑巧克力的厚實香氣，怕酸者的救星。', tags: ['堅果', '低酸', '厚實感'], icon: '🍫', isHovered: false, advMethod: '聰明濾杯 (Clever)', advTemp: 86, advRatio: '1 : 13' },
+                    { name: '黃金曼特寧 (PWN)', region: '蘇門答臘 · 印尼', process: '三次手選濕剝', desc: '重焙靈魂。去除傳統泥土雜味，保留極致純淨的雪松木、印尼藥草、與厚重如糖漿（Syrup）的黑巧克力苦甜。', tags: ['草藥', '巧克力', '低酸', '厚實感'], icon: '🪵', isHovered: false, advMethod: '不鏽鋼 Kono 濾杯', advTemp: 85, advRatio: '1 : 13' },
+                    { name: '阿里山 藝妓 (Alishan)', region: '臺灣 · 亞洲', process: '微批次水洗', desc: '臺灣在地高山之光。具備極致純淨的高山茶感，帶有高山烏龍茶、玉蘭花香與溫和的台灣柑橘酸甜，富有東方神韻。', tags: ['花香', '絲滑', '頂級'], icon: '⛰️', isHovered: false, advMethod: 'Hario V60 濾杯', advTemp: 91, advRatio: '1 : 15' }
+                ]);
+                const filteredOrigins = computed(() => selectedTag.value === '全部' ? origins.value : origins.value.filter(o => o.tags.includes(selectedTag.value)));
+                return { selectedTag, allTags, filteredOrigins };
+            }
+        };
+
+        // 3. 拉花課組件
+        const LatteArtComponent = {
+            template: '#page-latte-art',
+            setup() {
+                const activeModalArt = ref(null);
+                const latteArts = ref([
+                    { title: '經典大愛心 (Heart)', icon: '❤️', shortDesc: '拉花新手的入門圖案，講求中央對流的油脂完美控制。', method: '選點對中 · 大流融合直接壓花', tip: '奶泡厚度建議 1 公分，下壺時拉花缸切記不能縮手。', image: 'https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=600&q=80', steps: ['高位細水流融合：細水流繞圈將奶泡與濃縮咖啡完美融合至 5 分滿。', '低位大流壓花：壺嘴高度極度貼近咖啡液面中心，手臂瞬間加大水流形成圓胖愛心。', '高位收尾劃開：拉花缸緩緩抬高、收細水流向前劃過圓心。'] },
+                    { title: '大洋蔥心 (Layered Heart)', icon: '🧅', shortDesc: '愛心的進階版，在融合後透過微幅左右搖晃形成迷人的千層對流紋路。', method: '前進推出式割紋手法', tip: '搖晃時手腕擺幅要保持極度均勻穩定，不要忽快忽慢。', image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80', steps: ['高位穩定融合：用微調細水流平穩地在杯中繞圈融合，保留黃金油脂表面。', '左右輕微晃動下壺：壺嘴貼近中央，手腕開始小幅度均勻搖晃，一層一層向前推進。', '平推往後收尾：收細水流順勢向前平推，接著往後拉高切開。'] },
+                    { title: '蕨葉羅塞塔 (Rosetta)', icon: '🌿', shortDesc: '極致職人的炫技圖案，高度考驗手腕鐘擺搖晃頻率與後退流速。', method: '鐘擺式對流後退控流手法', tip: '後退時眼睛要盯著葉片間距，切線收尾時水流要極細。', image: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=600&q=80', steps: ['後方定位下水：融合至 4 分滿後，下壺點選在杯子後方 1/3 處大擺幅推出托底。', '均勻鐘擺後退：維持穩定的左右擺動頻率，手腕在後退的過程中維持勻速。', '抬高拉細切回：拉花缸抬高 5 公分拉細水流，筆直向前切過葉片中心完成羅塞塔。'] }
+                ]);
+                const latteComments = ref([{ id: 1, author: '阿哲老師', text: '拉花圖案浮不起來通常是因為奶泡打太稀，下壺角度要貼近！', date: '2026-06-01' }]);
+                const newComment = ref({ author: '', text: '' });
+                const addLatteComment = () => { latteComments.value.unshift({ id: Date.now(), author: newComment.value.author, text: newComment.value.text, date: new Date().toISOString().split('T')[0] }); newComment.value.author = ''; newComment.value.text = ''; };
+                return { latteArts, latteComments, newComment, addLatteComment, activeModalArt };
+            }
+        };
+
+        // 4. 學員廣場
+        const ForumComponent = {
+            template: '#page-forum',
+            setup(props, { emit }) {
+                const posts = ref([
+                    { id: 1, author: '咖啡小飛', content: '今天在咖啡診療室調了 1:17 比例，沖煮淺焙耶加雪菲果香層次徹底炸出來，完全命中金杯準則！', image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80', likes: 24, date: '2026-06-03', subNameInput: '', subTextInput: '', comments: [{ id: 101, name: '小萍學員', text: '今天降溫到92度沖煮，真的不酸澀了！', date: '2026-06-04' }] }
+                ]);
+                const newPost = ref({ author: '', content: '', image: '' });
+                const submitPostAndNotify = () => { const finalImg = newPost.value.image || 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80'; posts.value.unshift({ id: Date.now(), author: newPost.value.author, content: newPost.value.content, image: finalImg, likes: 0, date: new Date().toISOString().split('T')[0], subNameInput: '', subTextInput: '', comments: [] }); newPost.value = { author: '', content: '', image: '' }; emit('trigger-confetti'); };
+                const submitSubComment = (post) => { if (!post.subNameInput || !post.subTextInput) { alert('欄位不能空白喔'); return; } post.comments.push({ id: Date.now(), name: post.subNameInput, text: post.subTextInput, date: new Date().toISOString().split('T')[0] }); post.subNameInput = ''; post.subTextInput = ''; };
+                return { posts, newPost, submitPostAndNotify, submitSubComment };
+            }
+        };
+
+        // 5. 大抓漏
+        const TroubleshootComponent = {
+            template: '#page-troubleshoot',
+            setup() {
+                const bugs = ref([
+                    { q: '喝起來有很尖銳、死酸、尾韻短。', science: '這是手沖咖啡最常見的萃取不足悲劇。甜感來不及釋放，只留下了低分子的死酸。', solutions: ['將磨豆機的研磨度調細一格。', '將手沖水溫提高 2°C。'], isOpen: false },
+                    { q: '喝起來有藥水苦味、喉嚨乾乾澀澀。', science: '過度萃取導致壞的高分子木質素與單寧酸全部超標強行溶解出來。', solutions: ['立刻將研磨度調粗。', '降低水溫（深焙豆請降至 85°C）。'], isOpen: false },
+                    { q: '沖煮到一半，濾杯淹大水，流速卡死。', science: '微粉堵塞通道效應，多餘的細碎咖啡粉在攪拌時將濾紙孔洞完全堵死了。', solutions: ['注水時只在中心溫和繞圈，千萬不要沖刷最側邊濾紙壁。'] },
+                ]);
+                return { bugs };
+            }
+        };
+
+        const router = createRouter({
+            history: createWebHashHistory(),
+            routes: [
+                { path: '/', component: SimulatorComponent },
+                { path: '/origins', component: OriginsComponent },
+                { path: '/latte', component: LatteArtComponent },
+                { path: '/forum', component: ForumComponent },
+                { path: '/troubleshoot', component: TroubleshootComponent }
+            ]
+        });
+
+        const app = createApp({
+            setup() {
+                const showSciencePanel = ref(false); const showThanksAlert = ref(false); const confettiList = ref([]);
+                const triggerCelebration = () => {
+                    showThanksAlert.value = true; confettiList.value = [];
+                    const colors = ['#b45309', '#f59e0b', '#10b981', '#6b7280', '#fb7185', '#ffffff'];
+                    for (let i = 0; i < 70; i++) {
+                        confettiList.value.push({ id: i, left: Math.random() * 100 + 'vw', color: colors[Math.floor(Math.random() * colors.length)], delay: Math.random() * 0.5 + 's', size: Math.random() * 12 + 8 + 'px' });
+                    }
+                    setTimeout(() => { confettiList.value = []; }, 4000);
+                };
+                return { showSciencePanel, showThanksAlert, confettiList, triggerCelebration };
+            }
+        });
+
+        app.component('global-header', {
+            emits: ['toggle-science'],
+            template: `
+                <nav class="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-sm">
+                    <div class="max-w-6xl mx-auto px-4 flex justify-between items-center h-24">
+                        <div class="flex items-center gap-3">
+                            <span class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-black text-2xl shadow-sm">☕</span>
+                            <span class="font-black tracking-widest text-xl text-stone-800 uppercase">咖啡診療室 <span class="text-amber-700 text-xs font-mono">PRO</span></span>
+                        </div>
+                        <div class="flex items-center gap-6">
+                            <div class="flex gap-5 text-base font-black tracking-wider">
+                                <router-link to="/" class="text-stone-400 hover:text-amber-700 transition-all duration-300 py-2 transform hover:scale-110" active-class="text-amber-700 border-b-2 border-amber-700">參數模擬器</router-link>
+                                <router-link to="/origins" class="text-stone-400 hover:text-amber-700 transition-all duration-300 py-2 transform hover:scale-110" active-class="text-amber-700 border-b-2 border-amber-700">產區百科</router-link>
+                                <router-link to="/latte" class="text-stone-400 hover:text-amber-400 transition-all duration-300 py-2 transform hover:scale-110" active-class="text-amber-700 border-b-2 border-amber-500">拉花大師課</router-link>
+                                <router-link to="/forum" class="text-stone-400 hover:text-amber-400 transition-all duration-300 py-2 transform hover:scale-110" active-class="text-amber-700 border-b-2 border-amber-500">學員廣場</router-link>
+                                <router-link to="/troubleshoot" class="text-stone-400 hover:text-amber-400 transition-all duration-300 py-2 transform hover:scale-110" active-class="text-amber-700 border-b-2 border-amber-500">大抓漏</router-link>
+                            </div>
+                            <button @click="$emit('toggle-science')" class="bg-amber-700 hover:bg-amber-800 text-white font-black text-sm px-5 py-3 rounded-xl flex items-center gap-2 transition-all duration-300 transform hover:scale-105 shadow-md">
+                                <i class="fa-solid fa-flask-vial"></i> <span>科學理論</span>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            `
+        });
+
+        app.use(router);
+        app.mount('#app');
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+[
+  {
+    "id": 1,
+    "type": "single",
+    "text": "Vue 3 中哪一個語法用於建立響應式資料？",
+    "options": [
+      { "value": "ref", "label": "ref" },
+      { "value": "reactive", "label": "reactive" },
+      { "value": "computed", "label": "computed" },
+      { "value": "watch", "label": "watch" }
+    ],
+    "answer": "ref",
+    "explanation": "ref 用於建立基本資料類型的響應式狀態。"
+  },
+  {
+    "id": 2,
+    "type": "multiple",
+    "text": "下列哪些選項屬於 Vue 的生命週期鉤子？",
+    "options": [
+      { "value": "mounted", "label": "mounted" },
+      { "value": "created", "label": "created" },
+      { "value": "computed", "label": "computed" },
+      { "value": "beforeUnmount", "label": "beforeUnmount" }
+    ],
+    "answer": ["mounted", "created", "beforeUnmount"],
+    "explanation": "computed 不是生命週期鉤子，而是計算屬性。"
+  },
+  {
+    "id": 3,
+    "type": "boolean",
+    "text": "Vite 是一個前端打包工具，適用於 Vue 3 專案。",
+    "answer": true,
+    "explanation": "Vite 是目前 Vue 3 專案常用的開發伺服器與打包工具。"
+  },
+  {
+    "id": 4,
+    "type": "single",
+    "text": "要在 Vue 模板中綁定元素屬性，應該使用哪個語法？",
+    "options": [
+      { "value": "v-if", "label": "v-if" },
+      { "value": "v-for", "label": "v-for" },
+      { "value": ":class", "label": ":class" },
+      { "value": "v-model", "label": "v-model" }
+    ],
+    "answer": ":class",
+    "explanation": "冒號語法 (shorthand) 用於綁定屬性，例如 :class。"
+  }
+]
